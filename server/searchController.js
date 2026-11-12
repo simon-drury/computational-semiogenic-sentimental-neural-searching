@@ -2,17 +2,23 @@ import { fetchCandidateProducts } from './marketplaceAdapter.js';
 import { collectReviews } from './reviewIngestion.js';
 import { analyzeReview } from './sflAnalysisService.js';
 import { rankProducts } from './rankingEngine.js';
+import { searchRequestSchema, validateAgainstSchema } from './schemas.js';
 
 export async function handleSearchRequest(req) {
+  const requestBody = req.body || {};
   const criteria = {
-    productType: req.body.productType || 'laptop',
-    budget: Number(req.body.budget || 1200),
-    minRam: Number(req.body.minRam || 32),
-    minScreen: Number(req.body.minScreen || 14),
-    minStorage: Number(req.body.minStorage || 512),
-    market: req.body.market || 'global',
-    language: req.body.language || 'en'
+    productType: requestBody.productType || 'laptop',
+    budget: Number(requestBody.budget || 1200),
+    minRam: Number(requestBody.minRam || 32),
+    minScreen: Number(requestBody.minScreen || 14),
+    minStorage: Number(requestBody.minStorage || 512),
+    market: requestBody.market || 'global',
+    language: requestBody.language || 'en'
   };
+
+  if (!validateAgainstSchema(criteria, searchRequestSchema)) {
+    throw new Error('Invalid search request schema');
+  }
 
   const candidates = await fetchCandidateProducts(criteria);
 
@@ -27,7 +33,8 @@ export async function handleSearchRequest(req) {
 
     const avgAppraisal = reviewAnalyses.reduce((sum, item) => sum + Number(item.appraisalScore || 0), 0) / Math.max(1, reviewAnalyses.length);
     const avgPolarity = reviewAnalyses.reduce((sum, item) => sum + Number(item.polarityScore || 0), 0) / Math.max(1, reviewAnalyses.length);
-    const strongest = reviewAnalyses.sort((a, b) => (b.confidence || 0) - (a.confidence || 0))[0] || reviewAnalyses[0];
+    const strongest = [...reviewAnalyses].sort((a, b) => (b.confidence || 0) - (a.confidence || 0))[0] || reviewAnalyses[0];
+    const vector = strongest?.meaningState?.vector || [0, 0, 0, 0, 0, 0, 0, 0, 0];
 
     return {
       ...product,
@@ -37,14 +44,22 @@ export async function handleSearchRequest(req) {
         appraisalScore: Number(avgAppraisal.toFixed(2)),
         polarityScore: Number(avgPolarity.toFixed(3)),
         confidence: Number((strongest?.confidence || 0.5).toFixed(3)),
-        summary: strongest?.summary || 'Review language is being evaluated for semantic strength.'
+        summary: strongest?.summary || 'Review language is being evaluated for semantic strength.',
+        meaningState: {
+          ideational: strongest?.meaningState?.ideational || { field: 0, tenor: 0, mode: 0 },
+          interpersonal: strongest?.meaningState?.interpersonal || { field: 0, tenor: 0, mode: 0 },
+          textual: strongest?.meaningState?.textual || { field: 0, tenor: 0, mode: 0 },
+          vector
+        }
       }
     };
   }));
 
+  const ranked = rankProducts(enriched, criteria);
+
   return {
     criteria,
-    results: rankProducts(enriched, criteria).map((product) => ({
+    results: ranked.map((product) => ({
       id: product.id,
       brand: product.brand,
       name: product.name,
@@ -56,20 +71,10 @@ export async function handleSearchRequest(req) {
       sentiment: product.reviewSummary?.sentiment || 'neutral',
       appraisalScore: product.reviewSummary?.appraisalScore || 0,
       meaningState: {
-        ideational: product.reviewSummary?.meaningMap?.judgement || 0,
-        interpersonal: product.reviewSummary?.meaningMap?.affect || 0,
-        textual: product.reviewSummary?.meaningMap?.appreciation || 0,
-        vector: [
-          product.reviewSummary?.meaningMap?.judgement || 0,
-          product.reviewSummary?.meaningMap?.affect || 0,
-          product.reviewSummary?.meaningMap?.appreciation || 0,
-          product.reviewSummary?.polarityScore || 0,
-          product.reviewSummary?.confidence || 0,
-          0,
-          0,
-          0,
-          0
-        ]
+        ideational: product.reviewSummary?.meaningState?.ideational || { field: 0, tenor: 0, mode: 0 },
+        interpersonal: product.reviewSummary?.meaningState?.interpersonal || { field: 0, tenor: 0, mode: 0 },
+        textual: product.reviewSummary?.meaningState?.textual || { field: 0, tenor: 0, mode: 0 },
+        vector: product.reviewSummary?.meaningState?.vector || [0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       rankScore: product.rankScore,
       explanation: product.explanation,
