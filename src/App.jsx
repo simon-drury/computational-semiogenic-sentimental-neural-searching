@@ -4,7 +4,7 @@ import ResultCard from './components/ResultCard.jsx';
 
 const defaultForm = {
   productType: 'laptop',
-  budget: 1200,
+  budget: 2000,
   minRam: 32,
   minScreen: 14,
   minStorage: 512,
@@ -16,6 +16,8 @@ function App() {
   const [form, setForm] = useState(defaultForm);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -25,6 +27,7 @@ function App() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setLoading(true);
+    setError('');
 
     const payload = {
       ...form,
@@ -35,15 +38,24 @@ function App() {
       budget: Number(form.budget)
     };
 
-    const response = await fetch('/api/search', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    const data = await response.json();
-    setResults(data.results || []);
-    setLoading(false);
+    try {
+      const response = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `Search failed (${response.status})`);
+      }
+      setResults(data.results || []);
+    } catch (err) {
+      setResults([]);
+      setError(err.message || 'Search failed');
+    } finally {
+      setSearched(true);
+      setLoading(false);
+    }
   };
 
   return (
@@ -60,8 +72,14 @@ function App() {
 
         <section className="panel results-panel">
           <h2>Ranked results</h2>
-          {results.length === 0 ? (
-            <p className="placeholder">No results yet. Run the search to generate the ranking pipeline.</p>
+          {error ? (
+            <p className="placeholder">Error: {error}</p>
+          ) : results.length === 0 ? (
+            <p className="placeholder">
+              {searched
+                ? 'No products match these filters. Try raising the budget or lowering the minimum specs.'
+                : 'No results yet. Run the search to generate the ranking pipeline.'}
+            </p>
           ) : (
             <div className="results-list">
               {results.map((item) => (
