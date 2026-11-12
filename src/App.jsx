@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import ProductSearchForm from './components/ProductSearchForm.jsx';
+import ResultCard from './components/ResultCard.jsx';
 
 const defaultForm = {
   productType: 'laptop',
@@ -54,58 +56,7 @@ function App() {
       </header>
 
       <main className="layout">
-        <section className="panel search-panel">
-          <h2>Search criteria</h2>
-          <form onSubmit={handleSubmit} className="search-form">
-            <label>
-              Product type
-              <select name="productType" value={form.productType} onChange={handleChange}>
-                <option value="laptop">Laptop</option>
-                <option value="headphones">Headphones</option>
-                <option value="monitor">Monitor</option>
-              </select>
-            </label>
-            <label>
-              Budget (€)
-              <input name="budget" type="number" value={form.budget} onChange={handleChange} />
-            </label>
-            <label>
-              Min RAM (GB)
-              <input name="minRam" type="number" value={form.minRam} onChange={handleChange} />
-            </label>
-            <label>
-              Min screen (in)
-              <input name="minScreen" type="number" value={form.minScreen} onChange={handleChange} />
-            </label>
-            <label>
-              Min SSD (GB)
-              <input name="minStorage" type="number" value={form.minStorage} onChange={handleChange} />
-            </label>
-            <label>
-              Market
-              <select name="market" value={form.market} onChange={handleChange}>
-                <option value="global">Global</option>
-                <option value="france">France</option>
-                <option value="uk">UK</option>
-                <option value="germany">Germany</option>
-              </select>
-            </label>
-            <label>
-              Language
-              <select name="language" value={form.language} onChange={handleChange}>
-                <option value="en">English</option>
-                <option value="fr">French</option>
-                <option value="de">German</option>
-                <option value="es">Spanish</option>
-                <option value="it">Italian</option>
-                <option value="pt">Portuguese</option>
-              </select>
-            </label>
-            <button type="submit" disabled={loading}>
-              {loading ? 'Searching…' : 'Run search'}
-            </button>
-          </form>
-        </section>
+        <ProductSearchForm form={form} loading={loading} onChange={handleChange} onSubmit={handleSubmit} />
 
         <section className="panel results-panel">
           <h2>Ranked results</h2>
@@ -114,24 +65,7 @@ function App() {
           ) : (
             <div className="results-list">
               {results.map((item) => (
-                <article key={item.id} className="result-card">
-                  <div className="result-header">
-                    <h3>{item.name}</h3>
-                    <span className="score">{item.rankScore.toFixed(1)}</span>
-                  </div>
-                  <p className="meta">€{item.price} · {item.specs.ram}GB RAM · {item.specs.screen}in · {item.specs.storage}GB SSD</p>
-                  <p className="reasoning">{item.explanation}</p>
-                  <div className="tags">
-                    <span>{item.market || form.market}</span>
-                    <span>{item.sentiment}</span>
-                    <span>{item.sflProfile}</span>
-                  </div>
-                  <div className="mini-grid">
-                    <span>reviews: {item.reviewCount}</span>
-                    <span>appraisal: {Number(item.appraisalScore || 0).toFixed(2)}</span>
-                    <span>rank: #{item.rank}</span>
-                  </div>
-                </article>
+                <ResultCard key={item.id} item={item} market={form.market} />
               ))}
             </div>
           )}

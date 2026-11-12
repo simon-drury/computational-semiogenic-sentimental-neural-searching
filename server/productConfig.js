@@ -12,19 +12,34 @@ export const PRODUCT_TYPES = {
     },
     requiredSpecs: ['ram', 'screen', 'storage'],
     rankingWeights: {
-      fit: 0.34,
+      fit: 0.42,
       price: 0.18,
       review: 0.18,
-      meaning: 0.16,
-      sentiment: 0.14
+      meaning: 0.12,
+      sentiment: 0.10,
+      volume: 0.08
     }
   }
 };
 
 export const PRODUCT_CONFIG = PRODUCT_TYPES.laptop;
 
-export const LAPTOM_SEARCH_CONFIG = {
+export const LAPTOP_SEARCH_CONFIG = {
   productType: 'laptop',
   markets: ['global', 'france', 'uk', 'germany'],
   languages: ['en', 'fr', 'es', 'de', 'it', 'pt']
+};
+
+export const PRODUCT_SEARCH_CONFIGS = {
+  laptop: LAPTOP_SEARCH_CONFIG,
+  headphones: {
+    productType: 'headphones',
+    markets: ['global', 'uk', 'germany'],
+    languages: ['en', 'fr', 'de']
+  },
+  monitor: {
+    productType: 'monitor',
+    markets: ['global', 'uk', 'germany'],
+    languages: ['en', 'fr', 'de']
+  }
 };

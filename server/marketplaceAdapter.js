@@ -1,4 +1,4 @@
-import { LAPTOM_SEARCH_CONFIG } from './productConfig.js';
+import { LAPTOP_SEARCH_CONFIG } from './productConfig.js';
 
 export const MOCK_PRODUCT_CATALOG = [
   {
@@ -97,7 +97,7 @@ export function normalizeProduct(rawProduct, criteria = {}) {
 }
 
 export async function fetchCandidateProducts(criteria) {
-  const productType = criteria.productType || LAPTOM_SEARCH_CONFIG.productType;
+  const productType = criteria.productType || LAPTOP_SEARCH_CONFIG.productType;
   const market = criteria.market || 'global';
 
   return MOCK_PRODUCT_CATALOG
